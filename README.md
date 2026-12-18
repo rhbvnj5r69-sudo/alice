@@ -1,1 +1,0 @@
-# pagamenti-elettronici
