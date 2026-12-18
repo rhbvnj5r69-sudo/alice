@@ -201,8 +201,10 @@
       <h2>Compila da smartphone</h2>
       <p>Scansiona il QR code per aprire il questionario dal telefono:</p>
       <div id="qrcode-box">
-        <img id="qr-img" src="" alt="QR Code per aprire il questionario da smartphone" loading="lazy">
+        <div id="qrcode-canvas"></div>
+        <img id="qr-img" src="" alt="QR Code per aprire il questionario da smartphone" hidden>
       </div>
+      <p id="qr-fallback-link" class="qr-note"></p>
       <p class="qr-note">
         Il QR code punta automaticamente a questa pagina quando è pubblicata su GitHub Pages.
       </p>
@@ -214,6 +216,7 @@
     </footer>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     // Nasconde la sezione QR se si arriva già da ?from=qr
     const params = new URLSearchParams(window.location.search);
@@ -221,12 +224,40 @@
       document.body.classList.add('from-qr');
     }
 
-    // Genera il QR code solo su schermi larghi e quando il sito è online (http/https)
-    const qrImg = document.getElementById('qr-img');
     const urlBase = window.location.href.split('?')[0];
-    if (qrImg && urlBase.startsWith('http') && window.innerWidth > 768) {
-      const urlPerTelefono = `${urlBase}?from=qr`;
-      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(urlPerTelefono)}`;
+    const urlTelefono = `${urlBase}?from=qr`;
+    const fallback = document.getElementById('qr-fallback-link');
+    const canvasBox = document.getElementById('qrcode-canvas');
+    const qrImg = document.getElementById('qr-img');
+
+    if (fallback && urlBase.startsWith('http')) {
+      fallback.innerHTML = `Link diretto: <a href="${urlTelefono}">${urlTelefono}</a>`;
+    }
+
+    function mostraQrEsterno() {
+      if (!qrImg) return;
+      qrImg.hidden = false;
+      qrImg.style.display = 'block';
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(urlTelefono)}`;
+    }
+
+    if (urlBase.startsWith('http')) {
+      if (window.QRCode && canvasBox) {
+        try {
+          canvasBox.innerHTML = '';
+          new QRCode(canvasBox, {
+            text: urlTelefono,
+            width: 180,
+            height: 180
+          });
+        } catch (err) {
+          mostraQrEsterno();
+        }
+      } else {
+        mostraQrEsterno();
+      }
+    } else if (fallback) {
+      fallback.textContent = 'Apri la pagina da GitHub Pages (https://) per generare il QR code.';
     }
 
     // Feedback semplice al submit (GitHub Pages è statico e non ha un server backend)
